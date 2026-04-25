@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
+<title>Anima — Wind & Memory</title>
+
+<!-- ─────── SEO / OGP / Twitter Card ─────── -->
+<meta name="description" content="一枚の写真を、風になびく旗に。大切な存在を、やわらかな風と光のなかで。Anima — Wind & Memory." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Anima — Wind & Memory" />
+<meta property="og:description" content="一枚の写真を、風になびく旗に。大切な存在を、やわらかな風と光のなかで。" />
+<meta property="og:image" content="https://nisake.github.io/Anima/assets/og-image.png" />
+<meta property="og:url" content="https://nisake.github.io/Anima/" />
+<meta property="og:site_name" content="Anima" />
+<meta property="og:locale" content="ja_JP" />
+<meta property="og:locale:alternate" content="en_US" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Anima — Wind & Memory" />
+<meta name="twitter:description" content="一枚の写真を、風になびく旗に。" />
+<meta name="twitter:image" content="https://nisake.github.io/Anima/assets/og-image.png" />
+
+<!-- ─────── Favicon ─────── -->
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Noto+Serif+JP:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #f5efe2;
+    --ink-soft: rgba(245, 239, 226, 0.72);
+    --ink-faint: rgba(245, 239, 226, 0.42);
+    --gold: #d9b876;
+    --gold-deep: #a8884c;
+    --panel: rgba(20, 18, 14, 0.42);
+    --panel-strong: rgba(20, 18, 14, 0.64);
+    --hairline: rgba(217, 184, 118, 0.28);
+    --hairline-soft: rgba(245, 239, 226, 0.14);
+    --serif-en: 'Cormorant Garamond', 'Times New Roman', serif;
+    --serif-jp: 'Noto Serif JP', serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    background: #0a0a0c;
+    color: var(--ink);
+    font-family: var(--serif-jp);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage {
+    position: fixed; inset: 0;
+  }
+  canvas#three {
+    display: block;
+    width: 100%; height: 100%;
+  }
+
+  /* ───── Top brand bar ───── */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 22px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    pointer-events: auto;
+  }
+  .brand-mark {
+    font-family: var(--serif-en);
+    font-weight: 500;
+    font-size: 26px;
+    letter-spacing: 0.18em;
+    color: var(--ink);
+    text-transform: uppercase;
+  }
+  .brand-mark .accent { color: var(--gold); }
+  .brand-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.32em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    padding-left: 14px;
+    border-left: 1px solid var(--hairline-soft);
+  }
+  .lang-toggle {
+    display: flex;
+    gap: 0;
+    background: var(--panel);
+    backdrop-filter: blur(20px) saturate(120%);
+    -webkit-backdrop-filter: blur(20px) saturate(120%);
+    border: 1px solid var(--hairline-soft);
+    border-radius: 999px;
+    padding: 4px;
+    pointer-events: auto;
+  }
+  .lang-toggle button {
+    background: transparent;
+    border: 0;
+    color: var(--ink-faint);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  .lang-toggle button.active {
+    background: var(--gold);
+    color: #1a1610;
+  }
+
+  /* ───── Hero overlay (initial state) ───── */
+  .hero {
+    position: fixed;
+    left: 0; right: 0;
+    bottom: 14%;
+    text-align: center;
+    z-index: 5;
+    pointer-events: none;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .hero.dim {
+    opacity: 0;
+    transform: translateY(20px);
+    pointer-events: none !important;
+  }
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.5em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  .hero-title {
+    font-family: var(--serif-en);
+    font-weight: 300;
+    font-size: clamp(34px, 4.4vw, 64px);
+    letter-spacing: 0.02em;
+    line-height: 1.05;
+    margin: 0 0 8px;
+    text-shadow: 0 2px 30px rgba(0,0,0,0.5);
+  }
+  .hero-title em {
+    font-style: italic;
+    color: var(--gold);
+    font-weight: 400;
+  }
+  .hero-title-jp {
+    font-family: var(--serif-jp);
+    font-weight: 300;
+    font-size: clamp(14px, 1.3vw, 18px);
+    letter-spacing: 0.4em;
+    color: var(--ink-soft);
+    margin: 0 0 28px;
+    text-shadow: 0 2px 16px rgba(0,0,0,0.4);
+  }
+  .hero-sub {
+    font-family: var(--serif-jp);
+    font-weight: 300;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    line-height: 1.9;
+    max-width: 520px;
+    margin: 0 auto 28px;
+    text-wrap: pretty;
+    text-shadow: 0 2px 16px rgba(0,0,0,0.4);
+  }
+  .hero[data-lang="en"] .hero-sub {
+    font-family: var(--serif-en);
+    font-size: 17px;
+    letter-spacing: 0.02em;
+  }
+
+  .drop-cta {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 32px;
+    background: var(--panel);
+    backdrop-filter: blur(20px) saturate(120%);
+    -webkit-backdrop-filter: blur(20px) saturate(120%);
+    border: 1px solid var(--hairline);
+    border-radius: 4px;
+    color: var(--ink);
+    font-family: var(--serif-jp);
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+  }
+  .drop-cta:hover {
+    background: rgba(217, 184, 118, 0.12);
+    border-color: var(--gold);
+    transform: translateY(-2px);
+  }
+  .drop-cta .ico {
+    width: 18px; height: 18px;
+    stroke: var(--gold);
+    fill: none;
+    stroke-width: 1.5;
+  }
+  .drop-cta .or {
+    color: var(--ink-faint);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    margin: 0 4px;
+  }
+
+  /* ───── Bottom control panel ───── */
+  .controls {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    background: var(--panel-strong);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    border: 1px solid var(--hairline-soft);
+    border-radius: 6px;
+    padding: 0;
+    z-index: 10;
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px);
+    transition: opacity 0.6s ease 0.3s, transform 0.6s ease 0.3s;
+    pointer-events: none;
+    max-width: calc(100vw - 40px);
+  }
+  .controls.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+  .ctrl {
+    padding: 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 130px;
+    border-right: 1px solid var(--hairline-soft);
+  }
+  .ctrl:last-child { border-right: 0; }
+  .ctrl-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ctrl-label .val {
+    color: var(--gold);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+  .ctrl input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 2px;
+    background: var(--hairline-soft);
+    outline: none;
+    border-radius: 2px;
+    margin: 0;
+  }
+  .ctrl input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--gold);
+    cursor: pointer;
+    border: 2px solid #1a1610;
+    box-shadow: 0 0 0 1px var(--gold);
+    transition: transform 0.15s ease;
+  }
+  .ctrl input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+  }
+  .ctrl input[type="range"]::-moz-range-thumb {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--gold);
+    cursor: pointer;
+    border: 2px solid #1a1610;
+    box-shadow: 0 0 0 1px var(--gold);
+  }
+
+  .ctrl-btns {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .icon-btn {
+    width: 38px; height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--hairline-soft);
+    background: transparent;
+    color: var(--ink-soft);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .icon-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .icon-btn svg {
+    width: 14px; height: 14px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.5;
+  }
+  .icon-btn.primary {
+    background: var(--gold);
+    color: #1a1610;
+    border-color: var(--gold);
+  }
+  .icon-btn.primary:hover {
+    background: #e8c98a;
+  }
+
+  /* ───── Drop overlay ───── */
+  .drop-overlay {
+    position: fixed; inset: 0;
+    background: rgba(20, 18, 14, 0.7);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .drop-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .drop-frame {
+    width: min(70vw, 800px);
+    height: min(50vh, 480px);
+    border: 2px dashed var(--gold);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .drop-frame .big {
+    font-family: var(--serif-en);
+    font-style: italic;
+    font-size: 48px;
+    color: var(--gold);
+    font-weight: 300;
+  }
+  .drop-frame .small {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.4em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+
+  /* ───── Footer info strip ───── */
+  .footstrip {
+    position: fixed;
+    left: 32px;
+    bottom: 32px;
+    z-index: 8;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.6s ease 0.5s, transform 0.6s ease 0.5s;
+  }
+  .footstrip.show { opacity: 1; transform: translateY(0); }
+  .footstrip .line {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    line-height: 1.8;
+  }
+  .footstrip .line .dot {
+    color: var(--gold);
+    margin: 0 6px;
+  }
+
+  .credit-corner {
+    position: fixed;
+    right: 32px;
+    bottom: 32px;
+    z-index: 8;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.6s ease 0.5s, transform 0.6s ease 0.5s;
+    text-align: right;
+  }
+  .credit-corner.show { opacity: 1; transform: translateY(0); }
+  .credit-corner .line {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+  }
+  .credit-corner .num {
+    font-family: var(--serif-en);
+    font-style: italic;
+    font-size: 22px;
+    color: var(--gold);
+    margin-top: 4px;
+  }
+
+  /* ───── Vignette ───── */
+  .vignette {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    background:
+      radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.45) 100%),
+      linear-gradient(180deg, rgba(0,0,0,0.25) 0%, transparent 20%, transparent 80%, rgba(0,0,0,0.4) 100%);
+  }
+
+  /* ───── Hint when hovering the flag ───── */
+  .replace-hint {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--panel-strong);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--hairline);
+    padding: 10px 18px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 9;
+  }
+  .replace-hint.show { opacity: 1; }
+
+  /* responsive */
+  @media (max-width: 720px) {
+    .controls {
+      flex-wrap: wrap;
+      max-width: calc(100vw - 24px);
+    }
+    .ctrl { min-width: 110px; padding: 12px 14px; }
+    .topbar { padding: 16px 18px; }
+    .footstrip, .credit-corner { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="three"></canvas>
+</div>
+
+<div class="vignette"></div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark"><span class="accent">A</span>NIMA</div>
+    <div class="brand-tag" data-i18n="tagline">Wind &amp; Memory</div>
+  </div>
+  <div class="lang-toggle">
+    <button data-lang="ja" class="active">JA</button>
+    <button data-lang="en">EN</button>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero" id="hero" data-lang="ja">
+  <div class="hero-eyebrow" data-i18n="eyebrow">— ANIMATIO VENTI —</div>
+  <h1 class="hero-title">
+    <span data-i18n="titleA">Let your love</span>
+    <em data-i18n="titleB">take to the wind.</em>
+  </h1>
+  <p class="hero-title-jp" data-i18n="titleJP">大切な存在を、風に。</p>
+  <p class="hero-sub" data-i18n="sub">
+    一枚の写真を、はためく旗に。<br/>
+    愛しい誰かや、忘れたくない瞬間を、<br/>
+    やわらかな風と光のなかで。
+  </p>
+  <button class="drop-cta" id="ctaUpload">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>
+    <span data-i18n="ctaPick">画像を選ぶ</span>
+    <span class="or">/</span>
+    <span data-i18n="ctaDrop">ドラッグ&ドロップ</span>
+  </button>
+</div>
+
+<!-- BOTTOM-LEFT INFO -->
+<div class="footstrip" id="footstrip">
+  <div class="line" data-i18n="foot1">— Your Image · A Flag · The Wind —</div>
+  <div class="line" data-i18n="foot2">PNG <span class="dot">·</span> JPG <span class="dot">·</span> WEBP</div>
+</div>
+
+<!-- BOTTOM-RIGHT NUMBER -->
+<div class="credit-corner" id="credit">
+  <div class="line" data-i18n="cN">No.</div>
+  <div class="num" id="flagNum">001</div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls" id="controls">
+  <div class="ctrl">
+    <div class="ctrl-label"><span data-i18n="cWind">WIND</span><span class="val" id="vWind">0.55</span></div>
+    <input id="sWind" type="range" min="0" max="1" step="0.01" value="0.55" />
+  </div>
+  <div class="ctrl">
+    <div class="ctrl-label"><span data-i18n="cDir">DIRECTION</span><span class="val" id="vDir">+12°</span></div>
+    <input id="sDir" type="range" min="-30" max="30" step="1" value="12" />
+  </div>
+  <div class="ctrl">
+    <div class="ctrl-label"><span data-i18n="cSize">SIZE</span><span class="val" id="vSize">1.00×</span></div>
+    <input id="sSize" type="range" min="0.5" max="1.6" step="0.01" value="1.0" />
+  </div>
+  <div class="ctrl">
+    <div class="ctrl-label"><span data-i18n="cRatio">RATIO</span><span class="val" id="vRatio">3:2</span></div>
+    <input id="sRatio" type="range" min="1.2" max="2.4" step="0.01" value="1.5" />
+  </div>
+  <div class="ctrl">
+    <div class="ctrl-label"><span data-i18n="cFrame">FRAME</span><span class="val" id="vFrame">0</span></div>
+    <input id="sFrame" type="range" min="-1.0" max="1.0" step="0.01" value="0" />
+  </div>
+  <div class="ctrl-btns">
+    <button class="icon-btn" id="bPlay" title="Play / Pause">
+      <svg id="iPause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>
+      <svg id="iPlay" viewBox="0 0 24 24" style="display:none;"><path d="M6 4l14 8-14 8V4z"/></svg>
+    </button>
+    <button class="icon-btn" id="bShot" title="Save Snapshot">
+      <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3V7z"/><circle cx="12" cy="13" r="4"/></svg>
+    </button>
+    <button class="icon-btn primary" id="bUpload" title="Upload Image">
+      <svg viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- DROP OVERLAY -->
+<div class="drop-overlay" id="drop">
+  <div class="drop-frame">
+    <div class="big" data-i18n="dropBig">Release here</div>
+    <div class="small" data-i18n="dropSmall">— Drop your image —</div>
+  </div>
+</div>
+
+<!-- HOVER REPLACE HINT -->
+<div class="replace-hint" id="hint" data-i18n="hint">CLICK TO REPLACE</div>
+
+<input type="file" id="file" accept="image/*" style="display:none;" />
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.161.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module" src="app.js?v=1"></script>
+
+</body>
+</html>
